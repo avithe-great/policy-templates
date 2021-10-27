@@ -1,12 +1,12 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: mitre-t1571-mysql
+  name: cnp-mitre-t1571-mysql
 spec:
-  description: Blocking non-standard ports of MySQL
+  description: "Allow only standard ports of MySQL pods"
   endpointSelector:
     matchLabels:
-      {}
+      app: my-sql                   # replace label with your own labels of MySQL pods
   ingress:
   - toPorts:
     - ports:
