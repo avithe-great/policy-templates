@@ -1,5 +1,5 @@
 ---
-version: v0.1.0
+version: v0.3.0
 policyRules:
   - name: default-baseline
     precondition:
@@ -35,6 +35,27 @@ policyRules:
         The aws:AssumedRoot condition keeps AWS Organizations short-term root
         sessions outside this deny statement.
     yaml: deny-root-user-activity.yaml
+  - name: require-mfa-for-iam-users
+    precondition:
+      - AWS_ORGANIZATIONS
+      - AWS_IAM_USERS
+    description:
+      refs:
+        - name: AWS IAM global MFA condition keys
+          url:
+            - https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent
+        - name: AWS IAM secure API access with MFA
+          url:
+            - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html
+      tldr: Require MFA-backed sessions for direct actions by IAM users.
+      detailed: >-
+        Denies direct IAM-user requests without MFA while retaining only the actions
+        needed to change an initial password, enroll or resynchronize an MFA device,
+        and request an MFA-backed session token. IAM Identity Center, federated and
+        workload roles are outside the IAM-user ARN scope, and calls forwarded by an
+        AWS service are exempt. Long-term IAM-user access keys cannot perform other
+        direct actions, so inventory and migrate IAM-user automation before applying.
+    yaml: require-mfa-for-iam-users.yaml
   - name: protect-ebs-encryption-default
     precondition:
       - AWS_ORGANIZATIONS
@@ -50,6 +71,26 @@ policyRules:
         guardrail preserves an enabled setting but does not enable the setting;
         enable EBS encryption by default in every governed Region during onboarding.
     yaml: protect-ebs-encryption-default.yaml
+  - name: require-ec2-imdsv2
+    precondition:
+      - AWS_ORGANIZATIONS
+      - AWS_EC2
+    description:
+      refs:
+        - name: Amazon EC2 policies for requiring IMDSv2
+          url:
+            - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ExamplePolicies_EC2.html#iam-example-instance-metadata
+        - name: Amazon EC2 transition to IMDSv2
+          url:
+            - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-transition-to-version-2.html
+      tldr: Require IMDSv2 on new EC2 instances and prevent downgrades to IMDSv1.
+      detailed: >-
+        Denies RunInstances unless the launched instance requires IMDSv2, and denies
+        ModifyInstanceMetadataOptions when it explicitly changes HTTP tokens to a
+        value other than required. Other metadata-option changes remain available.
+        Before applying, verify that images, bootstrap scripts, agents, containers,
+        and applications no longer make IMDSv1 requests.
+    yaml: require-ec2-imdsv2.yaml
   - name: prevent-public-ebs-snapshots
     precondition:
       - AWS_ORGANIZATIONS

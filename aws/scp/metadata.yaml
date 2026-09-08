@@ -2,6 +2,8 @@
 version: v0.5.0
 policyRules:
   - name: deny-leaving-organization
+    kind: aws-scp
+    apiVersion: "2012-10-17"
     precondition:
       - AWS_ORGANIZATIONS
     description:
@@ -13,8 +15,18 @@ policyRules:
       detailed: >-
         Denies the Organizations LeaveOrganization action so that member accounts
         cannot remove themselves from centrally managed governance and guardrails.
-    yaml: deny-leaving-organization.yaml
+    spec:
+      generic:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyLeavingOrganization
+            Effect: Deny
+            Action:
+              - organizations:LeaveOrganization
+            Resource: "*"
   - name: prevent-account-closure
+    kind: aws-scp
+    apiVersion: "2012-10-17"
     precondition:
       - AWS_ORGANIZATIONS
     description:
@@ -28,8 +40,18 @@ policyRules:
         unauthorized closure and the eventual deletion of resources. The organization
         management account remains able to manage account lifecycle because SCPs do
         not restrict management-account principals.
-    yaml: prevent-account-closure.yaml
+    spec:
+      generic:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyMemberAccountClosure
+            Effect: Deny
+            Action:
+              - account:CloseAccount
+            Resource: "*"
   - name: prevent-root-access-key-creation
+    kind: aws-scp
+    apiVersion: "2012-10-17"
     precondition:
       - AWS_ORGANIZATIONS
     description:
@@ -46,8 +68,23 @@ policyRules:
         credentials while leaving access-key update and deletion operations
         available for remediation. AWS Organizations short-term root sessions are
         outside this deny.
-    yaml: prevent-root-access-key-creation.yaml
+    spec:
+      generic:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyDirectRootAccessKeyCreation
+            Effect: Deny
+            Action:
+              - iam:CreateAccessKey
+            Resource: "*"
+            Condition:
+              ArnLike:
+                aws:PrincipalArn: arn:aws:iam::*:root
+              "Null":
+                aws:AssumedRoot: "true"
   - name: require-secure-transport
+    kind: aws-scp
+    apiVersion: "2012-10-17"
     precondition:
       - AWS_ORGANIZATIONS
     description:
@@ -59,4 +96,15 @@ policyRules:
       detailed: >-
         Denies requests when aws:SecureTransport is false while exempting direct
         AWS service-principal calls to avoid disrupting service-to-service traffic.
-    yaml: require-secure-transport.yaml
+    spec:
+      generic:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Action: "*"
+            Resource: "*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+                aws:PrincipalIsAWSService: "false"

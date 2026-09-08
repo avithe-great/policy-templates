@@ -1,0 +1,20 @@
+Version: "2012-10-17"
+Statement:
+  - Sid: RequireImdsv2ForNewInstances
+    Effect: Deny
+    Action:
+      - ec2:RunInstances
+    Resource: arn:aws:ec2:*:*:instance/*
+    Condition:
+      StringNotEquals:
+        ec2:MetadataHttpTokens: required
+  - Sid: PreventImdsv2Downgrade
+    Effect: Deny
+    Action:
+      - ec2:ModifyInstanceMetadataOptions
+    Resource: arn:aws:ec2:*:*:instance/*
+    Condition:
+      StringNotEquals:
+        ec2:Attribute/HttpTokens: required
+      "Null":
+        ec2:Attribute/HttpTokens: "false"

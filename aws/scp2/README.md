@@ -6,6 +6,9 @@ centralized administration model, or documented recovery procedure.
 
 ## Conditional controls
 
+- `require-ec2-imdsv2.yaml`: require IMDSv2 for newly launched EC2 instances and
+  prevent existing instances from being downgraded to IMDSv1. First verify that
+  images, agents, bootstrap scripts, containers, and applications support IMDSv2.
 - `protect-ebs-encryption-default.yaml`: first enable EBS encryption by default
   in every governed Region.
 - `prevent-public-ebs-snapshots.yaml`: confirm that the customer does not
@@ -23,6 +26,11 @@ centralized administration model, or documented recovery procedure.
 
 - `deny-root-user-activity.yaml`: denies all direct use of member-account root
   credentials; validate centralized root access and recovery procedures first.
+- `require-mfa-for-iam-users.yaml`: denies direct IAM-user activity without an
+  MFA-backed session, except password and MFA enrollment operations. It also
+  blocks ordinary use of IAM-user long-term access keys; inventory and migrate
+  IAM-user automation before deployment. IAM Identity Center, federated roles,
+  workload roles, and AWS-service-forwarded requests are outside its deny scope.
 - `protect-cloudtrail.yaml`: blocks both malicious tampering and legitimate
   member-account CloudTrail reconfiguration.
 - `protect-security-monitoring.yaml`: blocks administrative changes to AWS Config,
